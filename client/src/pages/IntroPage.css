@@ -48,10 +48,31 @@ a {
   padding: 0 50px;
 }
 
+.icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
 .top-header img {
-  width: 200px;
-  height: auto;
+  width: 50px;
+  height: 50px;
   object-fit: contain;
+  border-radius: 50%;
+}
+
+.top-header #top-header-text {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: #0f172a;
+  display: inline-block;
+  margin-left: 10px;
+  font-family: "DM Sans", sans-serif;
+}
+
+.top-header #top-header-text .brand-accent {
+  color: #f97316;
 }
 
 #intro-login {
@@ -189,7 +210,7 @@ a {
   width: 300px;
   height: 225px;
   padding: 25px 20px;
-  
+
   margin-bottom: 20px;
   box-shadow: 0px 0px 2px rgba(0, 0, 0, 0.25);
   border-radius: 14px;

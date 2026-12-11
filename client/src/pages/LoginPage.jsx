@@ -1,27 +1,23 @@
 import { useState } from "react";
-import { Building2, Mail, Lock, User, Phone } from "lucide-react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { Building2, Mail, Lock } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
-import { loginUser, signupUser, loginWithGoogle } from "../api/api";
-import { GoogleLogin } from "@react-oauth/google";
+import { loginUser, changePassword } from "../api/api";
+import hostel_logo from "../assets/images/hostelmateicon.png";
 import "./LoginPage.css";
 
 const LoginPage = () => {
-  const location = useLocation();
   const navigate = useNavigate();
   const { login } = useAuth();
-  const isLogin = location.pathname !== "/signup";
-
   const [formData, setFormData] = useState({
-    fullName: "",
     email: "",
-    phone: "",
     password: "",
-    role: "student",
   });
 
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [mustChangePassword, setMustChangePassword] = useState(false);
+  const [newPassword, setNewPassword] = useState("");
 
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
@@ -33,21 +29,14 @@ const LoginPage = () => {
     setLoading(true);
 
     try {
-      if (isLogin) {
-        const data = await loginUser(formData.email, formData.password);
+      const data = await loginUser(formData.email, formData.password);
+      if (data.user.mustChangePassword) {
         login(data.token, data.user);
-        navigate(data.user.role === "admin" ? "/admin" : "/home");
-      } else {
-        const data = await signupUser(
-          formData.fullName,
-          formData.email,
-          formData.password,
-          formData.phone,
-          formData.role,
-        );
-        login(data.token, data.user);
-        navigate(data.user.role === "admin" ? "/admin" : "/home");
+        setMustChangePassword(true);
+        return;
       }
+      login(data.token, data.user);
+      navigate(data.user.role === "admin" ? "/admin" : "/home");
     } catch (err) {
       setError(err.message);
     } finally {
@@ -55,64 +44,68 @@ const LoginPage = () => {
     }
   };
 
-  const onhandleGoogleSuccess = async (credentialResponse) => {
+  const handlePasswordChange = async (e) => {
+    e.preventDefault();
+    setError("");
+    setLoading(true);
     try {
-      const data = await loginWithGoogle(credentialResponse.credential);
-      login(data.token, data.user);
-      navigate(data.user.role === "admin" ? "/admin" : "/home");
+      await changePassword(formData.password, newPassword);
+      navigate("/home");
+      window.location.reload();
     } catch (err) {
       setError(err.message);
+    } finally {
+      setLoading(false);
     }
-  };
-
-  const onhandleGoogleFailure = (error) => {
-    setError("Google authentication failed. Please try again.");
   };
 
   return (
     <div className="login-container">
       <div className="login-header">
         <div id="icon-wrapper">
-          <Building2 color="white" size={28} />
+          <img src={hostel_logo} alt="Hostel Logo" />
         </div>
         <h2>HostelMate</h2>
         <p className="subtitle">Your smart hostel companion</p>
       </div>
 
       <div className="auth-card">
-        <div className="auth-toggle">
-          <button
-            className={`toggle-btn ${isLogin ? "active" : ""}`}
-            onClick={() => navigate("/login")}
-            disabled={loading}
-          >
-            Login
-          </button>
-          <button
-            className={`toggle-btn ${!isLogin ? "active" : ""}`}
-            onClick={() => navigate("/signup")}
-            disabled={loading}
-          >
-            Sign Up
-          </button>
-        </div>
+        <h1 id="login-title">Log in to HostelMate</h1>
 
         {error && <div className="error-message">{error}</div>}
 
-        <form className="auth-form" onSubmit={handleSubmit}>
-          {!isLogin && (
-            <>
-
-
+        {mustChangePassword ? (
+          <form className="auth-form" onSubmit={handlePasswordChange}>
+            <p>
+              Your administrator issued a temporary password. Choose a new
+              password to continue.
+            </p>
+            <div className="input-group">
+              <label>New Password</label>
+              <input
+                type="password"
+                minLength={8}
+                required
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+              />
+            </div>
+            <button type="submit" className="submit-btn" disabled={loading}>
+              {loading ? "Saving..." : "Change Password"}
+            </button>
+          </form>
+        ) : (
+          <>
+            <form className="auth-form" onSubmit={handleSubmit}>
               <div className="input-group">
-                <label>Full Name</label>
+                <label>Email</label>
                 <div className="input-wrapper">
-                  <User className="input-icon" size={18} />
+                  <Mail className="input-icon" size={18} />
                   <input
-                    type="text"
-                    name="fullName"
-                    placeholder="Enter your full name"
-                    value={formData.fullName}
+                    type="email"
+                    name="email"
+                    placeholder="Enter your email"
+                    value={formData.email}
                     onChange={handleChange}
                     required
                     disabled={loading}
@@ -121,81 +114,31 @@ const LoginPage = () => {
               </div>
 
               <div className="input-group">
-                <label>Phone Number</label>
+                <label>Password</label>
                 <div className="input-wrapper">
-                  <Phone className="input-icon" size={18} />
+                  <Lock className="input-icon" size={18} />
                   <input
-                    type="tel"
-                    name="phone"
-                    placeholder="Enter your phone number"
-                    value={formData.phone}
+                    type="password"
+                    name="password"
+                    placeholder="Enter your password"
+                    value={formData.password}
                     onChange={handleChange}
+                    required
                     disabled={loading}
                   />
                 </div>
               </div>
-            </>
-          )}
 
-          <div className="input-group">
-            <label>Email</label>
-            <div className="input-wrapper">
-              <Mail className="input-icon" size={18} />
-              <input
-                type="email"
-                name="email"
-                placeholder="Enter your email"
-                value={formData.email}
-                onChange={handleChange}
-                required
-                disabled={loading}
-              />
-            </div>
-          </div>
-
-          <div className="input-group">
-            <label>Password</label>
-            <div className="input-wrapper">
-              <Lock className="input-icon" size={18} />
-              <input
-                type="password"
-                name="password"
-                placeholder={
-                  isLogin ? "Enter your password" : "Create a password"
-                }
-                value={formData.password}
-                onChange={handleChange}
-                required
-                disabled={loading}
-              />
-            </div>
-          </div>
-
-          <button type="submit" className="submit-btn" disabled={loading}>
-            {loading ? "Processing..." : isLogin ? "Login" : "Create Account"}
-          </button>
-
-          <div className="social-login-separator">or</div>
-
-          <div className="oauth-login">
-            <GoogleLogin
-              onSuccess={onhandleGoogleSuccess}
-              onError={onhandleGoogleFailure}
-              theme="outline"
-              shape="pill"
-              text="continue_with"
-              autoPrompt={false}
-              useBig={true}
-            />
-            <p>Note: Sign in with Google works only for Students</p>
-          </div>
-        </form>
+              <button type="submit" className="submit-btn" disabled={loading}>
+                {loading ? "Processing..." : "Login"}
+              </button>
+            </form>
+          </>
+        )}
       </div>
 
       <p className="footer-text">
-        {isLogin
-          ? "Don't have an account? Sign up above."
-          : "By signing up, you agree to our terms and conditions."}
+        "Students: use the login credentials provided by hostel administration."
       </p>
     </div>
   );

@@ -1,10 +1,6 @@
 const User = require("../models/Users");
 const bcrypt = require("bcrypt");
 const jwt = require("jsonwebtoken");
-const { OAuth2Client } = require("google-auth-library");
-
-const client = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
-
 exports.login = async (req, res) => {
   try {
     const { email, password } = req.body;
@@ -34,6 +30,7 @@ exports.login = async (req, res) => {
         email: user.email,
         role: user.role,
         phoneNumber: user.phoneNumber,
+        mustChangePassword: user.mustChangePassword,
       },
     });
   } catch (error) {
@@ -83,6 +80,7 @@ exports.signup = async (req, res) => {
         email: user.email,
         role: user.role,
         phoneNumber: user.phoneNumber,
+        mustChangePassword: user.mustChangePassword,
       },
     });
   } catch (error) {
@@ -99,6 +97,25 @@ exports.getProfile = async (req, res) => {
     res.json(user);
   } catch (error) {
     res.status(500).json({ message: "Error fetching profile", error: error.message });
+  }
+};
+
+exports.changePassword = async (req, res) => {
+  try {
+    const { currentPassword, newPassword } = req.body;
+    if (!currentPassword || !newPassword || newPassword.length < 8) {
+      return res.status(400).json({ message: "Current password and a new password of at least 8 characters are required" });
+    }
+    const user = await User.findById(req.user.id);
+    if (!user || !(await bcrypt.compare(currentPassword, user.password))) {
+      return res.status(400).json({ message: "Current password is incorrect" });
+    }
+    user.password = await bcrypt.hash(newPassword, 10);
+    user.mustChangePassword = false;
+    await user.save();
+    res.json({ message: "Password changed successfully", mustChangePassword: false });
+  } catch (error) {
+    res.status(500).json({ message: "Error changing password" });
   }
 };
 
@@ -146,47 +163,3 @@ exports.createAdmin = async (req, res) => {
   }
 };
 
-exports.googleLogin = async (req, res) => {
-  try {
-    const { credential } = req.body;
-    const ticket = await client.verifyIdToken({
-      idToken: credential,
-      audience: process.env.GOOGLE_CLIENT_ID,
-    });
-    const payload = ticket.getPayload();
-    const { email, name } = payload;
-
-    let user = await User.findOne({ email: email.toLowerCase().trim() });
-
-    if (!user) {
-      
-      const randomPassword = await bcrypt.hash(Math.random().toString(36).slice(-8), 10);
-      user = await User.create({
-        name: name,
-        email: email.toLowerCase().trim(),
-        password: randomPassword,
-        role: "student",
-      });
-    }
-
-    const token = jwt.sign(
-      { id: user._id, role: user.role },
-      process.env.JWT_SECRET,
-      { expiresIn: process.env.JWT_EXPIRES_IN },
-    );
-
-    res.json({
-      message: "Google Login successful",
-      token,
-      user: {
-        id: user._id,
-        name: user.name,
-        email: user.email,
-        role: user.role,
-      },
-    });
-  } catch (error) {
-    console.error("Google Auth Error:", error);
-    res.status(401).json({ message: "Google Authentication failed", error: error.message });
-  }
-};

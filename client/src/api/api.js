@@ -24,20 +24,6 @@ export const loginUser = (email, password) =>
     body: JSON.stringify({ email, password }),
   }).then(handleResponse);
 
-export const signupUser = (name, email, password, phoneNumber, role) =>
-  fetch(`${API_BASE}/auth/signup`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ name, email, password, phoneNumber, role }),
-  }).then(handleResponse);
-
-export const loginWithGoogle = (credential) =>
-  fetch(`${API_BASE}/auth/google`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ credential }),
-  }).then(handleResponse);
-
 export const getProfile = () =>
   fetch(`${API_BASE}/auth/profile`, { headers: getAuthHeaders() }).then(
     handleResponse,
@@ -48,6 +34,13 @@ export const updateProfile = (data) =>
     method: "PUT",
     headers: getAuthHeaders(),
     body: JSON.stringify(data),
+  }).then(handleResponse);
+
+export const changePassword = (currentPassword, newPassword) =>
+  fetch(`${API_BASE}/auth/change-password`, {
+    method: "PUT",
+    headers: getAuthHeaders(),
+    body: JSON.stringify({ currentPassword, newPassword }),
   }).then(handleResponse);
 
 export const getMyRoom = () =>

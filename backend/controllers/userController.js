@@ -15,11 +15,10 @@ exports.getStudents = async (req, res) => {
 
 exports.createStudent = async (req, res) => {
   try {
-    const { name, email, password, phoneNumber } = req.body;
-
-    if (!name?.trim() || !email?.trim() || !password?.trim()) {
+    const { name, email, temporaryPassword, phoneNumber } = req.body;
+    if (!name?.trim() || !email?.trim() || !temporaryPassword?.trim() || temporaryPassword.length < 8) {
       return res.status(400).json({
-        message: "Name, email and password are required",
+        message: "Name, email and a temporary password of at least 8 characters are required",
       });
     }
 
@@ -31,7 +30,7 @@ exports.createStudent = async (req, res) => {
       return res.status(400).json({ message: "Student already exists" });
     }
 
-    const hashedPassword = await bcrypt.hash(password, 10);
+    const hashedPassword = await bcrypt.hash(temporaryPassword, 10);
 
     const user = await User.create({
       name,
@@ -39,6 +38,7 @@ exports.createStudent = async (req, res) => {
       password: hashedPassword,
       phoneNumber,
       role: "student",
+      mustChangePassword: true,
     });
 
     const studentResponse = user.toObject();

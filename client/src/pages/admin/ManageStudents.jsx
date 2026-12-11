@@ -7,7 +7,7 @@ export default function ManageStudents() {
   const [students, setStudents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
-  const [form, setForm] = useState({ name: "", email: "", password: "", phoneNumber: "" });
+  const [form, setForm] = useState({ name: "", email: "", temporaryPassword: "", phoneNumber: "" });
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState({ type: "", text: "" });
 
@@ -23,8 +23,8 @@ export default function ManageStudents() {
     try {
       await createStudent(form);
       setShowModal(false);
-      setForm({ name: "", email: "", password: "", phoneNumber: "" });
-      setMessage({ type: "success", text: "Student added successfully!" });
+      setForm({ name: "", email: "", temporaryPassword: "", phoneNumber: "" });
+      setMessage({ type: "success", text: "Student added. They must change their temporary password after login." });
       fetchStudents();
     } catch (err) {
       setMessage({ type: "error", text: err.message });
@@ -104,8 +104,8 @@ export default function ManageStudents() {
                 <input className="form-control" type="email" required value={form.email} onChange={(e) => setForm({...form, email: e.target.value})} placeholder="student@example.com" />
               </div>
               <div className="form-group">
-                <label>Password *</label>
-                <input className="form-control" type="password" required value={form.password} onChange={(e) => setForm({...form, password: e.target.value})} placeholder="Min 6 characters" />
+                <label>Temporary Password *</label>
+                <input className="form-control" type="password" minLength={8} required value={form.temporaryPassword} onChange={(e) => setForm({...form, temporaryPassword: e.target.value})} placeholder="At least 8 characters" />
               </div>
               <div className="form-group">
                 <label>Phone Number</label>

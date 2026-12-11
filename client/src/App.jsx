@@ -28,10 +28,6 @@ import ManageFoodMenu from "./pages/admin/ManageFoodMenu";
 function App() {
   const { login, isAuthenticated, user, loading } = useAuth();
 
-  const handleLogin = (userData) => {
-    
-  };
-
   if (loading) {
     return (
       <div
@@ -64,17 +60,6 @@ function App() {
           )
         }
       />
-      <Route
-        path="/signup"
-        element={
-          isAuthenticated ? (
-            <Navigate to="/home" replace />
-          ) : (
-            <LoginPage onLogin={login} />
-          )
-        }
-      />
-
       {}
       <Route
         element={
